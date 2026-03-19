@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NullScape.net — Entra nel vuoto</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#000;
+  --bg2:#030303;
+  --green:#00ff41;
+  --green2:#00cc33;
+  --green-dim:#003a0d;
+  --red:#ff0033;
+  --cyan:#00f5ff;
+  --white:#e8ffe8;
+  --muted:#2a6e3a;
+  --border:rgba(0,255,65,.18);
+  --border2:rgba(0,255,65,.08);
+  --glow:0 0 8px #00ff41, 0 0 20px rgba(0,255,65,.3);
+  --glow-red:0 0 8px #ff0033, 0 0 20px rgba(255,0,51,.3);
+  --glow-cyan:0 0 8px #00f5ff, 0 0 20px rgba(0,245,255,.3);
+  --font-mono:'Share Tech Mono',monospace;
+  --font-display:'VT323',monospace;
+  --font-head:'Orbitron',sans-serif;
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  font-family:var(--font-mono);
+  background:var(--bg);
+  color:var(--green);
+  min-height:100vh;
+  overflow-x:hidden;
+  cursor:crosshair;
+}
+
+/* ── SCANLINE OVERLAY ── */
+body::before{
+  content:'';
+  position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.15) 2px,rgba(0,0,0,.15) 4px);
+  pointer-events:none;z-index:9999;
+}
+
+/* ── STATIC NOISE BG ── */
+body::after{
+  content:'';
+  position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9998;opacity:.4;
+}
+
+/* ── MATRIX CANVAS ── */
+#matrix-canvas{
+  position:fixed;inset:0;z-index:0;opacity:.08;pointer-events:none;
+}
+
+/* ── GLOBAL WRAPPER ── */
+.site-wrap{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;}
+
+/* ── HEADER ── */
+header{
+  border-bottom:1px solid var(--border);
+  padding:.75rem 2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(0,0,0,.85);
+  backdrop-filter:blur(4px);
+  position:sticky;top:0;z-index:100;
+}
+
+.logo-wrap{display:flex;align-items:center;gap:.75rem;}
+.logo-blink{
+  font-family:var(--font-head);
+  font-size:1.3rem;font-weight:900;
+  color:var(--green);
+  text-shadow:var(--glow);
+  letter-spacing:.08em;
+}
+.logo-blink span{color:var(--red);text-shadow:var(--glow-red);}
+.logo-sub{font-size:.65rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;}
+
+.header-right{display:flex;align-items:center;gap:1rem;}
+
+.status-pill{
+  font-family:var(--font-mono);
+  font-size:.7rem;padding:.2rem .7rem;border-radius:2px;
+  letter-spacing:.1em;text-transform:uppercase;
+  border:1px solid;
+}
+.pill-pub{border-color:var(--green2);color:var(--green2);background:rgba(0,255,65,.06);}
+.pill-priv{border-color:var(--cyan);color:var(--cyan);background:rgba(0,245,255,.06);box-shadow:var(--glow-cyan);}
+
+.btn-access{
+  font-family:var(--font-mono);
+  font-size:.75rem;
+  background:transparent;
+  border:1px solid var(--green);
+  color:var(--green);
+  padding:.35rem .9rem;
+  cursor:pointer;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  transition:all .15s;
+  position:relative;
+  overflow:hidden;
+}
+.btn-access::before{
+  content:'';position:absolute;left:-100%;top:0;width:100%;height:100%;
+  background:rgba(0,255,65,.1);transition:left .2s;
+}
+.btn-access:hover::before{left:0;}
+.btn-access:hover{box-shadow:var(--glow);color:var(--white);}
+
+/* ── VIEWS ── */
+.view{display:none;flex:1;flex-direction:column;}
+.view.active{display:flex;}
+
+/* ───────────────────────────────────────────
+   PUBLIC PANEL
+─────────────────────────────────────────── */
+.pub-hero{
+  text-align:center;
+  padding:4rem 2rem 2rem;
+  max-width:760px;margin:0 auto;
+}
+.pub-hero .glitch{
+  font-family:var(--font-display);
+  font-size:4.5rem;
+  color:var(--green);
+  text-shadow:var(--glow);
+  letter-spacing:.1em;
+  position:relative;
+  display:inline-block;
+  animation:glitch-anim 4s infinite;
+}
+@keyframes glitch-anim{
+  0%,94%,100%{text-shadow:var(--glow);}
+  95%{text-shadow:3px 0 var(--red),-3px 0 var(--cyan),var(--glow);transform:skewX(-2deg);}
+  97%{text-shadow:-3px 0 var(--red),3px 0 var(--cyan),var(--glow);transform:skewX(2deg);}
+}
+.pub-hero .tagline{
+  font-size:.85rem;
+  color:var(--muted);
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  margin-top:.5rem;
+  margin-bottom:2rem;
+}
+
+/* ── TICKER ── */
+.ticker-wrap{
+  background:rgba(0,255,65,.04);
+  border-top:1px solid var(--border2);
+  border-bottom:1px solid var(--border2);
+  overflow:hidden;
+  padding:.4rem 0;
+  white-space:nowrap;
+  margin-bottom:2rem;
+}
+.ticker-inner{
+  display:inline-block;
+  animation:ticker 30s linear infinite;
+  font-size:.72rem;color:var(--muted);letter-spacing:.12em;
+}
+@keyframes ticker{from{transform:translateX(100vw);}to{transform:translateX(-100%);}}
+
+/* ── NAV SECTIONS ── */
+.pub-sections{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:1px;
+  border:1px solid var(--border);
+  margin:0 2rem 2rem;
+  max-width:1000px;
+  align-self:center;
+  width:calc(100% - 4rem);
+}
+.pub-sec-btn{
+  background:rgba(0,0,0,.6);
+  border:none;
+  color:var(--green);
+  font-family:var(--font-mono);
+  font-size:.82rem;
+  padding:1.2rem 1rem;
+  cursor:pointer;
+  text-align:left;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  border-right:1px solid var(--border);
+  transition:background .2s,color .15s;
+  position:relative;
+}
+.pub-sec-btn:last-child{border-right:none;}
+.pub-sec-btn::before{
+  content:attr(data-num);
+  display:block;font-size:.6rem;color:var(--muted);margin-bottom:.3rem;letter-spacing:.2em;
+}
+.pub-sec-btn .arrow{color:var(--muted);margin-right:.4rem;}
+.pub-sec-btn:hover{background:rgba(0,255,65,.07);color:var(--white);}
+.pub-sec-btn.active-sec{background:rgba(0,255,65,.1);color:var(--white);border-bottom:2px solid var(--green);}
+
+/* ── CONTENT PANELS ── */
+.pub-content-wrap{
+  max-width:860px;margin:0 auto;
+  padding:0 2rem 3rem;width:100%;
+}
+.pub-content{display:none;}
+.pub-content.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+.content-title{
+  font-family:var(--font-display);
+  font-size:2rem;color:var(--green);
+  text-shadow:var(--glow);
+  letter-spacing:.08em;
+  margin-bottom:1rem;
+  border-bottom:1px solid var(--border);
+  padding-bottom:.5rem;
+}
+.content-body{
+  font-size:.85rem;line-height:1.9;color:var(--white);
+  opacity:.8;
+}
+.content-body p{margin-bottom:1rem;}
+.content-body .hl{color:var(--green);font-weight:bold;}
+.content-body .redact{
+  background:var(--red);color:var(--red);
+  padding:0 .2rem;border-radius:1px;
+  user-select:none;
+  cursor:not-allowed;
+  position:relative;
+}
+.content-body .redact:hover::after{
+  content:'[ACCESSO NEGATO]';
+  position:absolute;left:50%;transform:translateX(-50%);top:-1.5rem;
+  background:#000;border:1px solid var(--red);color:var(--red);
+  font-size:.65rem;white-space:nowrap;padding:.1rem .4rem;
+  text-shadow:var(--glow-red);
+}
+
+/* contact form */
+.contact-form{display:flex;flex-direction:column;gap:.75rem;max-width:500px;margin-top:1rem;}
+.contact-form input,.contact-form textarea{
+  background:rgba(0,255,65,.04);
+  border:1px solid var(--border);
+  color:var(--green);
+  font-family:var(--font-mono);
+  font-size:.82rem;
+  padding:.6rem .9rem;
+  outline:none;
+  resize:vertical;
+  transition:border-color .2s;
+}
+.contact-form input::placeholder,.contact-form textarea::placeholder{color:var(--muted);}
+.contact-form input:focus,.contact-form textarea:focus{border-color:var(--green);box-shadow:var(--glow);}
+.btn-send{
+  background:rgba(0,255,65,.08);
+  border:1px solid var(--green);
+  color:var(--green);
+  font-family:var(--font-mono);
+  font-size:.8rem;
+  padding:.55rem 1.4rem;
+  cursor:pointer;letter-spacing:.1em;text-transform:uppercase;
+  transition:all .2s;align-self:flex-start;
+}
+.btn-send:hover{background:rgba(0,255,65,.18);box-shadow:var(--glow);}
+
+/* private hint */
+.pub-private-hint{
+  text-align:center;padding:1.5rem;
+  border-top:1px solid var(--border2);
+  font-size:.75rem;color:var(--muted);letter-spacing:.1em;
+}
+.pub-private-hint a{color:var(--red);text-decoration:none;text-shadow:var(--glow-red);cursor:pointer;}
+
+/* ───────────────────────────────────────────
+   LOGIN OVERLAY
+─────────────────────────────────────────── */
+.overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.92);
+  backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;
+  z-index:500;opacity:0;pointer-events:none;
+  transition:opacity .25s;
+}
+.overlay.open{opacity:1;pointer-events:all;}
+
+.modal{
+  border:1px solid var(--green);
+  background:#000;
+  padding:2.5rem;
+  width:min(420px,90vw);
+  box-shadow:var(--glow),inset 0 0 40px rgba(0,255,65,.03);
+  transform:translateY(20px);
+  transition:transform .25s;
+}
+.overlay.open .modal{transform:translateY(0);}
+
+.modal-title{
+  font-family:var(--font-display);
+  font-size:1.8rem;
+  color:var(--green);
+  text-shadow:var(--glow);
+  letter-spacing:.1em;
+  margin-bottom:.3rem;
+}
+.modal-sub{font-size:.7rem;color:var(--muted);letter-spacing:.15em;text-transform:uppercase;margin-bottom:1.5rem;}
+
+.modal-input-wrap{position:relative;margin-bottom:.75rem;}
+.modal-input-wrap input{
+  width:100%;
+  background:rgba(0,255,65,.03);
+  border:1px solid var(--green2);
+  color:var(--green);
+  font-family:var(--font-mono);
+  font-size:1rem;
+  padding:.65rem 2.5rem .65rem .9rem;
+  outline:none;letter-spacing:.1em;
+  transition:border-color .2s,box-shadow .2s;
+}
+.modal-input-wrap input:focus{border-color:var(--green);box-shadow:var(--glow);}
+.modal-input-wrap input.err{border-color:var(--red);box-shadow:var(--glow-red);}
+.eye-toggle{
+  position:absolute;right:.7rem;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--muted);cursor:pointer;font-size:.9rem;
+}
+
+.modal-err{color:var(--red);font-size:.75rem;letter-spacing:.1em;text-shadow:var(--glow-red);display:none;margin-bottom:.5rem;}
+.modal-err.show{display:block;}
+
+.modal-footer{display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem;}
+.btn-cancel{
+  background:none;border:1px solid var(--muted);color:var(--muted);
+  font-family:var(--font-mono);font-size:.75rem;padding:.5rem 1rem;
+  cursor:pointer;letter-spacing:.08em;text-transform:uppercase;
+  transition:all .2s;
+}
+.btn-cancel:hover{border-color:var(--red);color:var(--red);}
+.btn-enter{
+  background:rgba(0,255,65,.08);border:1px solid var(--green);
+  color:var(--green);font-family:var(--font-mono);font-size:.75rem;
+  padding:.5rem 1.2rem;cursor:pointer;letter-spacing:.08em;text-transform:uppercase;
+  transition:all .2s;
+}
+.btn-enter:hover{background:rgba(0,255,65,.18);box-shadow:var(--glow);}
+
+/* ───────────────────────────────────────────
+   ADMIN PANEL — PANNELLO DEL SILENZIO
+─────────────────────────────────────────── */
+.admin-hero{
+  text-align:center;padding:3rem 2rem 1rem;
+}
+.admin-hero h1{
+  font-family:var(--font-display);
+  font-size:3.5rem;
+  color:var(--cyan);
+  text-shadow:var(--glow-cyan);
+  letter-spacing:.12em;
+  animation:glitch-cyan 5s infinite;
+}
+@keyframes glitch-cyan{
+  0%,92%,100%{text-shadow:var(--glow-cyan);}
+  93%{text-shadow:3px 0 var(--green),-3px 0 var(--red),var(--glow-cyan);transform:skewX(-1deg);}
+  95%{text-shadow:-3px 0 var(--green),3px 0 var(--red),var(--glow-cyan);transform:skewX(1deg);}
+}
+.admin-hero .sub{
+  font-size:.7rem;color:var(--muted);letter-spacing:.25em;text-transform:uppercase;margin-top:.3rem;
+}
+
+/* ── HUB LAYOUT ── */
+.hub-container{
+  flex:1;
+  display:flex;align-items:center;justify-content:center;
+  padding:2rem;
+  position:relative;
+}
+
+.hub-grid{
+  display:grid;
+  grid-template-columns:1fr 260px 1fr;
+  grid-template-rows:1fr 260px 1fr;
+  gap:0;
+  width:min(800px,100%);
+  aspect-ratio:1;
+  max-height:80vh;
+}
+
+/* center box */
+.hub-center{
+  grid-column:2;grid-row:2;
+  border:1px solid var(--cyan);
+  background:rgba(0,0,0,.9);
+  box-shadow:var(--glow-cyan),inset 0 0 30px rgba(0,245,255,.04);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:1.5rem;text-align:center;
+  position:relative;
+  z-index:2;
+}
+.hub-center .hub-title{
+  font-family:var(--font-head);font-size:.75rem;font-weight:700;
+  color:var(--cyan);letter-spacing:.18em;text-transform:uppercase;
+  text-shadow:var(--glow-cyan);margin-bottom:.75rem;
+}
+.hub-center .hub-info{
+  font-size:.73rem;line-height:1.8;color:var(--muted);
+}
+.hub-center .hub-info .hl{color:var(--green);}
+
+/* connector lines */
+.hub-connector{
+  display:flex;align-items:center;justify-content:center;
+  position:relative;
+}
+/* top connector */
+.hub-top{grid-column:2;grid-row:1;flex-direction:column;justify-content:flex-end;}
+.hub-top::after{content:'';width:1px;height:100%;background:linear-gradient(to bottom,transparent,var(--cyan));position:absolute;}
+.hub-top .arrow-icon{position:absolute;bottom:0;font-size:1.2rem;color:var(--cyan);text-shadow:var(--glow-cyan);}
+/* bottom connector */
+.hub-bot{grid-column:2;grid-row:3;flex-direction:column;justify-content:flex-start;}
+.hub-bot::after{content:'';width:1px;height:100%;background:linear-gradient(to top,transparent,var(--cyan));position:absolute;}
+.hub-bot .arrow-icon{position:absolute;top:0;font-size:1.2rem;color:var(--cyan);text-shadow:var(--glow-cyan);}
+/* left connector */
+.hub-left{grid-column:1;grid-row:2;justify-content:flex-end;}
+.hub-left::after{content:'';height:1px;width:100%;background:linear-gradient(to left,var(--cyan),transparent);position:absolute;}
+.hub-left .arrow-icon{position:absolute;right:0;font-size:1.2rem;color:var(--cyan);text-shadow:var(--glow-cyan);}
+/* right connector */
+.hub-right{grid-column:3;grid-row:2;justify-content:flex-start;}
+.hub-right::after{content:'';height:1px;width:100%;background:linear-gradient(to right,var(--cyan),transparent);position:absolute;}
+.hub-right .arrow-icon{position:absolute;left:0;font-size:1.2rem;color:var(--cyan);text-shadow:var(--glow-cyan);}
+
+/* corner cells */
+.hub-corner{grid-row:1;background:transparent;}
+
+/* ── HUB NODE BUTTONS ── */
+.hub-node{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:1rem;
+  cursor:pointer;
+  border:1px solid var(--border);
+  background:rgba(0,0,0,.8);
+  transition:all .2s;
+  text-decoration:none;color:var(--green);
+  text-align:center;
+}
+.hub-node:hover{border-color:var(--green);box-shadow:var(--glow);background:rgba(0,255,65,.05);}
+.hub-node .node-icon{font-size:1.5rem;margin-bottom:.4rem;}
+.hub-node .node-label{
+  font-family:var(--font-mono);font-size:.68rem;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--green);
+}
+.hub-node .node-sub{font-size:.6rem;color:var(--muted);margin-top:.2rem;letter-spacing:.08em;}
+
+/* top-left corner node */
+.hub-node-tl{grid-column:1;grid-row:1;}
+/* top-right corner node */
+.hub-node-tr{grid-column:3;grid-row:1;}
+/* bottom-left */
+.hub-node-bl{grid-column:1;grid-row:3;}
+/* bottom-right */
+.hub-node-br{grid-column:3;grid-row:3;}
+
+/* ── BOTTOM ADMIN BUTTONS ── */
+.admin-bottom{
+  display:flex;align-items:center;justify-content:center;
+  gap:1.5rem;flex-wrap:wrap;
+  padding:1.5rem 2rem;
+  border-top:1px solid var(--border2);
+}
+
+.btn-secret{
+  font-family:var(--font-mono);font-size:.75rem;
+  background:rgba(255,0,51,.06);border:1px solid var(--red);
+  color:var(--red);padding:.5rem 1.2rem;
+  cursor:pointer;letter-spacing:.1em;text-transform:uppercase;
+  transition:all .2s;text-shadow:var(--glow-red);
+  text-decoration:none;
+}
+.btn-secret:hover{background:rgba(255,0,51,.15);box-shadow:var(--glow-red);}
+
+.btn-materia{
+  font-family:var(--font-mono);font-size:.75rem;
+  background:rgba(0,245,255,.04);border:1px solid var(--cyan);
+  color:var(--cyan);padding:.5rem 1.2rem;
+  cursor:pointer;letter-spacing:.1em;text-transform:uppercase;
+  transition:all .2s;text-shadow:var(--glow-cyan);
+}
+.btn-materia:hover{background:rgba(0,245,255,.12);box-shadow:var(--glow-cyan);}
+
+/* ───────────────────────────────────────────
+   MATERIA SUPERIORE PAGE
+─────────────────────────────────────────── */
+.materia-view{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:3rem 2rem;}
+.materia-view.active{display:flex;animation:fadeIn .5s ease;}
+
+.materia-wrap{max-width:600px;width:100%;text-align:center;}
+
+.materia-symbol{
+  font-size:5rem;margin-bottom:1.5rem;
+  animation:pulse-sym 3s ease-in-out infinite;
+  filter:drop-shadow(0 0 12px var(--cyan));
+}
+@keyframes pulse-sym{0%,100%{filter:drop-shadow(0 0 12px var(--cyan));}50%{filter:drop-shadow(0 0 24px var(--cyan)) drop-shadow(0 0 4px var(--green));}}
+
+.materia-title{
+  font-family:var(--font-display);
+  font-size:2.5rem;color:var(--cyan);
+  text-shadow:var(--glow-cyan);letter-spacing:.12em;
+  margin-bottom:.5rem;
+}
+.materia-subtitle{
+  font-size:.7rem;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;
+  margin-bottom:2rem;
+}
+.riddle-box{
+  border:1px solid var(--border);
+  background:rgba(0,0,0,.6);
+  padding:1.5rem;
+  margin-bottom:1.5rem;
+  text-align:left;
+  position:relative;
+}
+.riddle-box::before{
+  content:'[TRASMISSIONE CRIPTATA]';
+  position:absolute;top:-.55rem;left:1rem;
+  background:#000;font-size:.6rem;color:var(--muted);letter-spacing:.15em;padding:0 .4rem;
+}
+.riddle-text{
+  font-size:.82rem;line-height:2;color:var(--white);
+  opacity:.7;
+}
+.riddle-text .cipher{
+  font-family:var(--font-display);font-size:1.4rem;color:var(--cyan);
+  letter-spacing:.08em;display:block;margin:1rem 0;text-shadow:var(--glow-cyan);
+}
+
+.materia-input-wrap{display:flex;gap:.5rem;margin-top:1rem;}
+.materia-input{
+  flex:1;background:rgba(0,255,65,.03);border:1px solid var(--border);
+  color:var(--green);font-family:var(--font-mono);font-size:.85rem;
+  padding:.6rem .9rem;outline:none;letter-spacing:.05em;
+  transition:border-color .2s;
+}
+.materia-input:focus{border-color:var(--cyan);box-shadow:var(--glow-cyan);}
+.btn-riddle{
+  background:rgba(0,245,255,.06);border:1px solid var(--cyan);
+  color:var(--cyan);font-family:var(--font-mono);font-size:.78rem;
+  padding:.6rem 1.2rem;cursor:pointer;letter-spacing:.1em;text-transform:uppercase;
+  transition:all .2s;
+}
+.btn-riddle:hover{background:rgba(0,245,255,.15);box-shadow:var(--glow-cyan);}
+.btn-riddle:disabled{opacity:.3;cursor:not-allowed;pointer-events:none;}
+
+.riddle-response{
+  margin-top:1.2rem;
+  border:1px solid var(--green);
+  background:rgba(0,0,0,.8);
+  padding:1rem 1.5rem;
+  font-size:.82rem;line-height:1.8;
+  color:var(--green);text-shadow:var(--glow);
+  display:none;animation:fadeIn .5s ease;
+  letter-spacing:.05em;
+}
+.riddle-response.show{display:block;}
+.riddle-err{
+  margin-top:.75rem;font-size:.75rem;color:var(--red);
+  text-shadow:var(--glow-red);letter-spacing:.1em;display:none;
+}
+.riddle-err.show{display:block;}
+
+.back-link{
+  margin-top:1.5rem;font-size:.7rem;color:var(--muted);
+  letter-spacing:.1em;text-transform:uppercase;cursor:pointer;
+  text-decoration:none;border:none;background:none;
+  transition:color .2s;display:inline-block;
+}
+.back-link:hover{color:var(--green);}
+
+/* ── FOOTER ── */
+footer{
+  border-top:1px solid var(--border2);
+  padding:.6rem 2rem;
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:.6rem;color:var(--muted);letter-spacing:.1em;
+  background:rgba(0,0,0,.5);position:relative;z-index:10;
+}
+.footer-blink{animation:blink 1.2s step-end infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  .hub-grid{grid-template-columns:1fr 160px 1fr;grid-template-rows:1fr 160px 1fr;}
+  .hub-center .hub-info{font-size:.65rem;}
+  .admin-hero h1{font-size:2.2rem;}
+  .pub-hero .glitch{font-size:3rem;}
+}
+@media(max-width:420px){
+  .hub-grid{aspect-ratio:auto;grid-template-columns:1fr;grid-template-rows:auto;}
+  .hub-connector{display:none;}
+  .hub-node-tl,.hub-node-tr,.hub-node-bl,.hub-node-br{grid-column:1;grid-row:auto;}
+  .hub-center{grid-column:1;order:-1;min-height:120px;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="matrix-canvas"></canvas>
+
+<div class="site-wrap">
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo-wrap">
+    <div>
+      <div class="logo-blink">Null<span>Scape</span>.net</div>
+      <div class="logo-sub">[ connessione anonima stabilita ]</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="status-pill pill-pub" id="statusPill">// PUBBLICO</span>
+    <button class="btn-access" id="accessBtn" onclick="handleAccess()">
+      <span id="accessIcon">⬡</span> <span id="accessLabel">ACCESSO RISERVATO</span>
+    </button>
+  </div>
+</header>
+
+<!-- ══════════════════════════════════════
+     VIEW: PUBLIC
+══════════════════════════════════════ -->
+<div class="view active" id="viewPublic">
+
+  <div class="pub-hero">
+    <div class="glitch">NullScape</div>
+    <div class="tagline">oltre il visibile — nel vuoto esiste tutto</div>
+  </div>
+
+  <div class="ticker-wrap">
+    <div class="ticker-inner">
+      &nbsp;&nbsp;&nbsp;/ / / &nbsp; CONNESSIONE CRIPTATA &nbsp; — &nbsp; IDENTITÀ NON VERIFICATA &nbsp; — &nbsp; DATI IN TRANSITO &nbsp; — &nbsp; NULLSCAPE.NET &nbsp; — &nbsp; IL SILENZIO È LA LINGUA DEI SENZA NOME &nbsp; — &nbsp; NODE: UNKNOWN &nbsp; — &nbsp; PING: ███ms &nbsp; — &nbsp; ANOMALIA RILEVATA NEL SETTORE 7 &nbsp; / / /
+    </div>
+  </div>
+
+  <!-- SECTION BUTTONS -->
+  <div class="pub-sections">
+    <button class="pub-sec-btn active-sec" data-num="[ 01 ]" data-target="sec-pres" onclick="showSection(this,'sec-pres')">
+      <span class="arrow">›</span>PRESENTAZIONE
+    </button>
+    <button class="pub-sec-btn" data-num="[ 02 ]" data-target="sec-chi" onclick="showSection(this,'sec-chi')">
+      <span class="arrow">›</span>CHI SIAMO?
+    </button>
+    <button class="pub-sec-btn" data-num="[ 03 ]" data-target="sec-com" onclick="showSection(this,'sec-com')">
+      <span class="arrow">›</span>COMUNICAZIONI
+    </button>
+    <button class="pub-sec-btn" data-num="[ 04 ]" data-target="sec-cont" onclick="showSection(this,'sec-cont')">
+      <span class="arrow">›</span>CONTATTACI
+    </button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="pub-content-wrap">
+
+    <div class="pub-content active" id="sec-pres">
+      <div class="content-title">// Presentazione</div>
+      <div class="content-body">
+        <p>Sei entrato in <span class="hl">NullScape</span>.</p>
+        <p>Questo non è un luogo che si trova. È un luogo a cui si arriva. Se stai leggendo queste parole, qualcosa o qualcuno ti ha condotto fin qui — e i casi, in questo spazio, non esistono.</p>
+        <p>NullScape è una rete silenziosa. Operativa da prima che te ne accorgessi. Nessuna insegna, nessun manifesto, nessuna promessa. Solo <span class="hl">informazione</span>. Solo <span class="hl">verità</span>. Solo il necessario.</p>
+        <p>Ciò che è visibile qui è una frazione. Il resto esiste <span class="redact">███████████████████████████████</span> altrove.</p>
+      </div>
+    </div>
+
+    <div class="pub-content" id="sec-chi">
+      <div class="content-title">// Chi siamo?</div>
+      <div class="content-body">
+        <p>Non abbiamo un nome che tu debba sapere. Non abbiamo un volto. Non abbiamo una sede.</p>
+        <p>Esistiamo dove la rete tace. Operiamo nei margini. Siamo <span class="hl">osservatori</span>, non attori — eppure ciò che osserviamo, cambia.</p>
+        <p>La nostra struttura interna è nota solo a chi ne fa parte. Coloro che appartengono al nucleo interno operano sotto il nome: <span class="hl">I Figli del Silenzio</span>.</p>
+        <p>Se credi di essere uno di loro, sai già come procedere.<br>Se non lo sai, non è ancora il tuo momento.</p>
+        <p class="redact">█████ ████████ ████ ██ ███████████ ██████ ████████ ██ ████ ██████████████████████████</p>
+      </div>
+    </div>
+
+    <div class="pub-content" id="sec-com">
+      <div class="content-title">// Comunicazioni al Pubblico</div>
+      <div class="content-body">
+        <p><span class="hl">[TRASMISSIONE #001]</span> — data: <span class="redact">██/██/████</span></p>
+        <p>Il silenzio non è assenza. È la forma più densa di comunicazione. Chi sa ascoltarlo, riceve tutto.</p>
+        <p><span class="hl">[TRASMISSIONE #002]</span></p>
+        <p>Alcune vie sono state chiuse. Altre si sono aperte. I percorsi cambiano — i confini no. Rispetta i confini.</p>
+        <p><span class="hl">[TRASMISSIONE #003]</span></p>
+        <p>Non cercare ciò che non ti appartiene ancora. Il momento giusto arriverà, o non arriverà. Entrambe le opzioni sono valide.</p>
+        <p style="color:var(--muted);font-size:.75rem;margin-top:1.5rem;">/// ulteriori trasmissioni riservate all'accesso autorizzato ///</p>
+      </div>
+    </div>
+
+    <div class="pub-content" id="sec-cont">
+      <div class="content-title">// Contattaci</div>
+      <div class="content-body">
+        <p>Il contatto avviene attraverso canali che <span class="hl">noi scegliamo</span>, non voi. Tuttavia, se ritieni di avere qualcosa di rilevante da comunicare, puoi lasciare un segnale.</p>
+        <p>Non promettiamo risposta. Promettiamo attenzione.</p>
+        <div class="contact-form">
+          <input type="text" placeholder="// identificativo (opzionale)"/>
+          <input type="text" placeholder="// canale di ritorno (opzionale)"/>
+          <textarea rows="4" placeholder="// messaggio — sii essenziale"></textarea>
+          <button class="btn-send" onclick="sendContact()">[ TRASMETTI ]</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content-wrap -->
+
+  <div class="pub-private-hint">
+    Sei un Figlio del Silenzio? &nbsp;<a onclick="openModal()">[ ACCEDI AL PANNELLO RISERVATO ]</a>
+  </div>
+
+</div><!-- /viewPublic -->
+
+
+<!-- ══════════════════════════════════════
+     VIEW: ADMIN — PANNELLO DEL SILENZIO
+══════════════════════════════════════ -->
+<div class="view" id="viewAdmin">
+
+  <div class="admin-hero">
+    <h1>PANNELLO DEL SILENZIO</h1>
+    <div class="sub">// accesso confermato — i figli del silenzio //</div>
+  </div>
+
+  <div class="hub-container">
+    <div class="hub-grid">
+
+      <!-- TOP-LEFT corner node -->
+      <div class="hub-node hub-node-tl" onclick="playClick()" title="Collegamento 1">
+        <div class="node-icon">◈</div>
+        <div class="node-label">NODO α</div>
+        <div class="node-sub">// in attesa //</div>
+      </div>
+
+      <!-- TOP connector -->
+      <div class="hub-connector hub-top">
+        <span class="arrow-icon">▲</span>
+      </div>
+
+      <!-- TOP-RIGHT corner node -->
+      <div class="hub-node hub-node-tr" onclick="playClick()" title="Collegamento 2">
+        <div class="node-icon">◈</div>
+        <div class="node-label">NODO β</div>
+        <div class="node-sub">// in attesa //</div>
+      </div>
+
+      <!-- LEFT connector -->
+      <div class="hub-connector hub-left">
+        <span class="arrow-icon">◄</span>
+      </div>
+
+      <!-- CENTER BOX -->
+      <div class="hub-center">
+        <div class="hub-title">⬡ NUCLEO CENTRALE ⬡</div>
+        <div class="hub-info">
+          Rete: <span class="hl">NULLSCAPE</span><br>
+          Stato: <span class="hl">OPERATIVO</span><br>
+          Nodi attivi: <span class="hl">4 / 4</span><br>
+          Crittografia: <span class="hl">AES-∞</span><br>
+          Accesso: <span class="hl">VERIFICATO</span>
+        </div>
+      </div>
+
+      <!-- RIGHT connector -->
+      <div class="hub-connector hub-right">
+        <span class="arrow-icon">►</span>
+      </div>
+
+      <!-- BOTTOM-LEFT corner node -->
+      <div class="hub-node hub-node-bl" onclick="playClick()" title="Collegamento 3">
+        <div class="node-icon">◈</div>
+        <div class="node-label">NODO γ</div>
+        <div class="node-sub">// in attesa //</div>
+      </div>
+
+      <!-- BOTTOM connector -->
+      <div class="hub-connector hub-bot">
+        <span class="arrow-icon">▼</span>
+      </div>
+
+      <!-- BOTTOM-RIGHT corner node -->
+      <div class="hub-node hub-node-br" onclick="playClick()" title="Collegamento 4">
+        <div class="node-icon">◈</div>
+        <div class="node-label">NODO δ</div>
+        <div class="node-sub">// in attesa //</div>
+      </div>
+
+    </div><!-- /hub-grid -->
+  </div><!-- /hub-container -->
+
+  <div class="admin-bottom">
+    <a class="btn-secret" id="secretBtn" href="#" onclick="return false;">
+      ⚠ SEGRETO — [LINK IN ARRIVO]
+    </a>
+    <button class="btn-materia" onclick="showMateria()">
+      ∴ COLLEGAMENTO ALLA MATERIA SUPERIORE
+    </button>
+  </div>
+
+</div><!-- /viewAdmin -->
+
+
+<!-- ══════════════════════════════════════
+     VIEW: MATERIA SUPERIORE
+══════════════════════════════════════ -->
+<div class="view" id="viewMateria">
+  <div class="materia-view active">
+    <div class="materia-wrap">
+      <div class="materia-symbol">⊙</div>
+      <div class="materia-title">MATERIA SUPERIORE</div>
+      <div class="materia-subtitle">[ protocollo di verifica — accesso singolo ]</div>
+
+      <div class="riddle-box">
+        <div class="riddle-text">
+          Non ho corpo, eppure tutto attraverso.<br>
+          Non ho voce, eppure tutto rivelo.<br>
+          Sono nato prima della luce,<br>
+          eppure solo nel buio mi si trova.<br>
+          <span class="cipher">S O N O &nbsp; I L &nbsp; V U O T O &nbsp; C H E &nbsp; P A R L A</span>
+          Sono ciò che separa il rumore dalla verità.<br>
+          Sono ciò che rimane quando tutto tace.<br><br>
+          <strong style="color:var(--cyan)">// Chi sono?</strong>
+        </div>
+      </div>
+
+      <div class="materia-input-wrap">
+        <input class="materia-input" id="riddleInput" type="text"
+               placeholder="// inserisci la risposta..."
+               onkeydown="if(event.key==='Enter') checkRiddle()"/>
+        <button class="btn-riddle" id="riddleBtn" onclick="checkRiddle()">[ VERIFICA ]</button>
+      </div>
+      <div class="riddle-err" id="riddleErr">// risposta non riconosciuta. il silenzio non perdona.</div>
+      <div class="riddle-response" id="riddleResponse">
+        ∴ Verifica completata.<br><br>
+        <span style="color:var(--white);opacity:.8;">
+        Esponi a chi di dovere il tuo bisogno.<br>
+        Una sola volta.<br>
+        Senza ripetizioni, senza richieste.<br>
+        Il messaggio è stato ricevuto.<br><br>
+        </span>
+        <span style="color:var(--muted);font-size:.72rem;letter-spacing:.12em;">
+        // protocollo esaurito — questo canale non risponderà più //
+        </span>
+      </div>
+
+      <button class="back-link" onclick="showAdmin()">← torna al pannello</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── LOGIN MODAL ── -->
+<div class="overlay" id="overlay" onclick="bgClose(event)">
+  <div class="modal">
+    <div class="modal-title">// ACCESSO NEGATO</div>
+    <div class="modal-sub">inserisci il codice di riconoscimento</div>
+    <div class="modal-input-wrap">
+      <input type="password" id="pwdInput" placeholder="_ _ _ _ _ _ _ _"
+             onkeydown="if(event.key==='Enter') tryLogin()"/>
+      <button class="eye-toggle" onclick="togglePwd()">◉</button>
+    </div>
+    <div class="modal-err" id="modalErr">// CODICE NON RICONOSCIUTO — ACCESSO RESPINTO</div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">[ ABBANDONA ]</button>
+      <button class="btn-enter" onclick="tryLogin()">[ ENTRA ]</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>NullScape.net &nbsp;// &nbsp;nodo: <span class="footer-blink">█</span> &nbsp;// &nbsp;connessione: anonima</span>
+  <span>© <span id="yr"></span> — tutti i diritti sono un'illusione</span>
+</footer>
+
+</div><!-- /site-wrap -->
+
+<!-- ══════════════════════════════════════
+     AUDIO ENGINE
+══════════════════════════════════════ -->
+<script>
+// ── AUDIO CONTEXT ──────────────────────────────────
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+
+function playBeep(freq=440,dur=0.06,type='square',vol=0.08){
+  const o=AC.createOscillator();
+  const g=AC.createGain();
+  o.connect(g);g.connect(AC.destination);
+  o.type=type;o.frequency.setValueAtTime(freq,AC.currentTime);
+  g.gain.setValueAtTime(vol,AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+  o.start();o.stop(AC.currentTime+dur);
+}
+
+function playClick(){playBeep(880,.04,'square',.06);}
+function playHover(){playBeep(660,.03,'sine',.04);}
+function playSuccess(){
+  [440,554,660,880].forEach((f,i)=>{
+    setTimeout(()=>playBeep(f,.1,'sine',.07),i*70);
+  });
+}
+function playError(){
+  playBeep(200,.15,'sawtooth',.1);
+  setTimeout(()=>playBeep(160,.15,'sawtooth',.08),150);
+}
+function playType(){playBeep(1200+Math.random()*200,.02,'square',.03);}
+function playLogin(){
+  [300,400,600,900].forEach((f,i)=>setTimeout(()=>playBeep(f,.08,'square',.07),i*60));
+}
+
+// ── HOVER SOUNDS on interactive elements ──────────
+document.querySelectorAll('button,a,.pub-sec-btn,.hub-node,.btn-secret,.btn-materia,.btn-access').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{AC.resume();playHover();});
+  el.addEventListener('click',()=>{AC.resume();playClick();});
+});
+
+// ── KEYBOARD SOUNDS ────────────────────────────────
+['pwdInput','riddleInput'].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.addEventListener('keydown',()=>{AC.resume();playType();});
+});
+
+// ── MATRIX RAIN ────────────────────────────────────
+const canvas=document.getElementById('matrix-canvas');
+const ctx=canvas.getContext('2d');
+let cols,drops;
+const chars='01アイウエオカキクケコサシスセソタチツテトナニヌネノ!@#$%^&*<>?/\\|{}[]░▒▓█▄▀■□◈◉⬡∴∵';
+
+function initMatrix(){
+  canvas.width=window.innerWidth;
+  canvas.height=window.innerHeight;
+  cols=Math.floor(canvas.width/16);
+  drops=Array(cols).fill(1);
+}
+initMatrix();
+window.addEventListener('resize',initMatrix);
+
+function drawMatrix(){
+  ctx.fillStyle='rgba(0,0,0,0.05)';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#00ff41';
+  ctx.font='13px Share Tech Mono';
+  drops.forEach((y,i)=>{
+    const ch=chars[Math.floor(Math.random()*chars.length)];
+    ctx.fillText(ch,i*16,y*16);
+    if(y*16>canvas.height && Math.random()>.975) drops[i]=0;
+    drops[i]++;
+  });
+}
+setInterval(drawMatrix,50);
+
+// ── STATE ───────────────────────────────────────────
+const PWD='TEST';
+let isAdmin=false;
+let riddleSolved=false;
+
+// ── VIEWS ───────────────────────────────────────────
+function setView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showPublic(){
+  isAdmin=false;
+  setView('viewPublic');
+  document.getElementById('statusPill').textContent='// PUBBLICO';
+  document.getElementById('statusPill').className='status-pill pill-pub';
+  document.getElementById('accessIcon').textContent='⬡';
+  document.getElementById('accessLabel').textContent='ACCESSO RISERVATO';
+}
+
+function showAdmin(){
+  isAdmin=true;
+  setView('viewAdmin');
+  document.getElementById('statusPill').textContent='// RISERVATO';
+  document.getElementById('statusPill').className='status-pill pill-priv';
+  document.getElementById('accessIcon').textContent='⬡';
+  document.getElementById('accessLabel').textContent='[ ESCI ]';
+}
+
+function showMateria(){
+  AC.resume();
+  playBeep(300,.3,'sine',.05);
+  setTimeout(()=>playBeep(400,.3,'sine',.04),200);
+  setView('viewMateria');
+}
+
+// ── PUB SECTIONS ────────────────────────────────────
+function showSection(btn,id){
+  document.querySelectorAll('.pub-sec-btn').forEach(b=>b.classList.remove('active-sec'));
+  document.querySelectorAll('.pub-content').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active-sec');
+  document.getElementById(id).classList.add('active');
+}
+
+// ── MODAL ────────────────────────────────────────────
+function openModal(){AC.resume();document.getElementById('overlay').classList.add('open');setTimeout(()=>document.getElementById('pwdInput').focus(),200);}
+function closeModal(){document.getElementById('overlay').classList.remove('open');document.getElementById('pwdInput').value='';document.getElementById('modalErr').classList.remove('show');document.getElementById('pwdInput').classList.remove('err');}
+function bgClose(e){if(e.target===document.getElementById('overlay'))closeModal();}
+function togglePwd(){const i=document.getElementById('pwdInput');i.type=i.type==='password'?'text':'password';}
+
+function tryLogin(){
+  const v=document.getElementById('pwdInput').value;
+  if(v===PWD){
+    closeModal();
+    AC.resume();
+    playLogin();
+    showAdmin();
+  } else {
+    AC.resume();
+    playError();
+    document.getElementById('pwdInput').classList.add('err');
+    document.getElementById('modalErr').classList.add('show');
+    document.getElementById('pwdInput').value='';
+    document.getElementById('pwdInput').focus();
+    // screen shake
+    document.body.style.animation='none';
+    document.body.offsetHeight;
+    document.body.style.animation='shake .3s ease';
+  }
+}
+
+function handleAccess(){
+  if(isAdmin) showPublic();
+  else openModal();
+}
+
+// ── RIDDLE ───────────────────────────────────────────
+function checkRiddle(){
+  if(riddleSolved) return;
+  const val=document.getElementById('riddleInput').value.trim().toLowerCase();
+  const accepted=['silenzio','il silenzio','il vuoto','vuoto'];
+  document.getElementById('riddleErr').classList.remove('show');
+  if(accepted.some(a=>val.includes(a))){
+    riddleSolved=true;
+    AC.resume();
+    playSuccess();
+    document.getElementById('riddleResponse').classList.add('show');
+    document.getElementById('riddleBtn').disabled=true;
+    document.getElementById('riddleInput').disabled=true;
+    document.getElementById('riddleInput').style.opacity='.3';
+  } else {
+    AC.resume();
+    playError();
+    document.getElementById('riddleErr').classList.add('show');
+  }
+}
+
+// ── CONTACT SEND ────────────────────────────────────
+function sendContact(){
+  AC.resume();
+  playSuccess();
+  const btn=document.querySelector('.btn-send');
+  btn.textContent='[ TRASMISSIONE INVIATA ]';
+  btn.disabled=true;
+  btn.style.opacity='.5';
+}
+
+// ── SHAKE ANIMATION ─────────────────────────────────
+const shakeStyle=document.createElement('style');
+shakeStyle.textContent=`@keyframes shake{0%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}100%{transform:translateX(0)}}`;
+document.head.appendChild(shakeStyle);
+
+// ── FOOTER YEAR ─────────────────────────────────────
+document.getElementById('yr').textContent=new Date().getFullYear();
+
+// ── BOOT TEXT EFFECT ────────────────────────────────
+(function bootType(){
+  const msgs=['NullScape.net','connessione anonima stabilita','accesso pubblico attivo'];
+  let mi=0,ci=0;
+  const el=document.querySelector('.logo-sub');
+  if(!el)return;
+  function type(){
+    if(mi>=msgs.length)return;
+    const m=msgs[mi];
+    if(ci<=m.length){
+      el.textContent='[ '+m.slice(0,ci)+' ]';
+      ci++;setTimeout(type,50);
+    } else {
+      setTimeout(()=>{mi++;ci=0;type();},1200);
+    }
+  }
+  setTimeout(type,800);
+})();
+</script>
+</body>
+</html>
